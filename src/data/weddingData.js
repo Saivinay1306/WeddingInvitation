@@ -61,6 +61,10 @@ export const weddingData = {
      },*/
   ],
   pollOptions: ['Groom', 'Bride', 'Both'],
+  contact: {
+    phoneDisplay: '+91 84649 92124',
+    phoneHref: 'tel:+918464992124',
+  },
   heroBackdrop:
     'https://i.pinimg.com/1200x/2f/ef/fd/2feffda38eea6e04d9ce2ec29071aa65.jpg',
   paperTexture:

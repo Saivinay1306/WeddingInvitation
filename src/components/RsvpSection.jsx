@@ -3,6 +3,8 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { Check, ChevronDown } from 'lucide-react';
 import { weddingData } from '../data/weddingData.js';
 
+const SHEET_URL = import.meta.env.VITE_GOOGLE_SHEET_URL;
+
 export default function RsvpSection() {
   const [rsvpData, setRsvpData] = useState({
     name: '',
@@ -15,11 +17,64 @@ export default function RsvpSection() {
   const [guestNote, setGuestNote] = useState('');
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState('');
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    console.log('Form Submitted:', { rsvpData, pollGuess, guestNote });
-    setSubmitted(true);
+    setError('');
+
+    if (!SHEET_URL) {
+      setError('RSVP form is not connected to Google Sheets yet.');
+      return;
+    }
+
+    const isJoining = rsvpData.willJoin === 'yes';
+    const selectedEventTitles = isJoining
+      ? weddingData.events
+          .filter((ev) => rsvpData.events.includes(ev.id))
+          .map((ev) => ev.title)
+          .join(', ')
+      : '';
+
+    const payload = {
+      name: rsvpData.name.trim(),
+      phone: rsvpData.phone.trim(),
+      willJoin: isJoining ? 'Joyfully Accept' : 'Regretfully Decline',
+      partySize: isJoining ? rsvpData.partySize : '0',
+      events: selectedEventTitles,
+      pollGuess,
+      guestNote: guestNote.trim(),
+    };
+
+    setSubmitting(true);
+    try {
+      const response = await fetch(SHEET_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain;charset=utf-8',
+        },
+        body: JSON.stringify(payload),
+      });
+
+      if (!response.ok) {
+        throw new Error('Failed to save RSVP.');
+      }
+
+      const result = await response.json();
+      if (result.status !== 'ok') {
+        throw new Error(result.message || 'Failed to save RSVP.');
+      }
+
+      setSubmitted(true);
+    } catch (err) {
+      console.error('RSVP submission error:', err);
+      setError(
+        'Could not send your RSVP right now. Please try again or contact us directly.'
+      );
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const selectedLabels =
@@ -276,11 +331,21 @@ export default function RsvpSection() {
               />
             </div>
 
+            {error && (
+              <p
+                role="alert"
+                className="text-sm font-sans text-red-700 bg-red-50 border border-red-200 px-4 py-3"
+              >
+                {error}
+              </p>
+            )}
+
             <button
               type="submit"
-              className="w-full py-4 mt-4 bg-deeprose text-white font-sans text-xs tracking-[0.2em] uppercase hover:bg-[#852c2c] transition-colors shadow-lg cursor-pointer"
+              disabled={submitting}
+              className="w-full py-4 mt-4 bg-deeprose text-white font-sans text-xs tracking-[0.2em] uppercase hover:bg-[#852c2c] transition-colors shadow-lg cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              Send RSVP
+              {submitting ? 'Sending...' : 'Send RSVP'}
             </button>
           </motion.form>
         )}
