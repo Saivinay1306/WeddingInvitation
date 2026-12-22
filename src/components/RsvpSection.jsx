@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Check, ChevronDown } from 'lucide-react';
+import { Check, ChevronDown, Phone } from 'lucide-react';
 import { weddingData } from '../data/weddingData.js';
 
 const SHEET_URL = import.meta.env.VITE_GOOGLE_SHEET_URL;
@@ -349,6 +349,22 @@ export default function RsvpSection() {
             </button>
           </motion.form>
         )}
+
+        <div className="mt-10 pt-8 border-t border-softgold/25 text-center">
+          <p className="font-sans text-xs tracking-[0.2em] text-softgold uppercase mb-2">
+            For Event Queries
+          </p>
+          <p className="font-serif text-lg text-deeprose mb-2">
+            {weddingData.eventContact.name}
+          </p>
+          <a
+            href={weddingData.eventContact.phoneHref}
+            className="inline-flex items-center gap-2 font-sans text-sm tracking-wider text-deeprose hover:text-softgold transition-colors"
+          >
+            <Phone size={15} strokeWidth={1.75} />
+            <span>{weddingData.eventContact.phoneDisplay}</span>
+          </a>
+        </div>
       </div>
     </section>
   );
